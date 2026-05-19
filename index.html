@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>竖式计算游戏 · 无提示版</title>
+    <style>
+        :root {
+            --bg: #f5f0e8;
+            --card-bg: #fffef9;
+            --primary: #4a7c59;
+            --primary-light: #6b9e7a;
+            --accent: #e07a3d;
+            --accent-light: #f0a665;
+            --danger: #c0392b;
+            --success: #27ae60;
+            --text: #3d3a35;
+            --text-light: #6b6560;
+            --border: #d9d0c1;
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.12);
+            --cell-bg: #fdfaf4;
+            --cell-border: #c4b99a;
+            --cell-active: #e8f0e9;
+            --cell-active-border: #4a7c59;
+            --carry-color: #c0392b;
+            --highlight: #fff8e1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+            background: linear-gradient(160deg, #efe8db 0%, #e8ddd0 30%, #f2ece1 60%, #eae3d5 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background-attachment: fixed;
+            position: relative;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -180px;
+            right: -120px;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(180, 160, 130, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -150px;
+            left: -100px;
+            width: 450px;
+            height: 450px;
+            background: radial-gradient(circle, rgba(160, 180, 150, 0.12) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .game-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 600px;
+            background: var(--card-bg);
+            border-radius: 28px;
+            box-shadow: var(--shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.04);
+            padding: 28px 22px 22px;
+            transition: all 0.3s ease;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .game-header .icon-row {
+            font-size: 36px;
+            margin-bottom: 2px;
+            letter-spacing: 4px;
+        }
+        .game-header h1 {
+            font-size: 1.6em;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: 0.02em;
+            margin: 0;
+        }
+        .game-header .subtitle {
+            font-size: 0.8em;
+            color: var(--text-light);
+            margin-top: 2px;
+            letter-spacing: 0.04em;
+        }
+
+        /* 模式选择 */
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .mode-group {
+            display: flex;
+            gap: 4px;
+            background: #f0ebe0;
+            border-radius: 28px;
+            padding: 4px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        .mode-btn {
+            padding: 9px 16px;
+            border-radius: 24px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            background: transparent;
+            color: var(--text-light);
+            white-space: nowrap;
+            font-family: inherit;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .mode-btn.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            font-weight: 700;
+        }
+        .mode-btn:hover:not(.active) {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.5);
+        }
+        .mode-btn:active {
+            transform: scale(0.96);
+        }
+
+        .info-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #fff8e1;
+            border: 1px solid #e8d5a0;
+            border-radius: 16px;
+            padding: 5px 13px;
+            font-size: 0.78em;
+            color: #8a6d30;
+            font-weight: 500;
+            letter-spacing: 0.03em;
+            white-space: nowrap;
+        }
+        .info-tag.carry-tag {
+            background: #fef5e7;
+            border-color: #f0c878;
+            color: #8b5e2f;
+        }
+        .info-tag.borrow-tag {
+            background: #fdeef0;
+            border-color: #e8b8be;
+            color: #7a4048;
+        }
+        .info-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 14px;
+            align-items: center;
+        }
+
+        /* 竖式卡片 */
+        .calculation-card {
+            background: #fffefb;
+            border: 2px solid #e5ddd0;
+            border-radius: 20px;
+            padding: 22px 12px 18px;
+            margin-bottom: 18px;
+            position: relative;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), var(--shadow);
+            transition: all 0.3s ease;
+        }
+        .calculation-card.correct-flash {
+            border-color: #27ae60 !important;
+            box-shadow: 0 0 0 8px rgba(39, 174, 96, 0.1), var(--shadow) !important;
+        }
+        .calculation-card.wrong-flash {
+            border-color: #c0392b !important;
+            box-shadow: 0 0 0 8px rgba(192, 57, 43, 0.1), var(--shadow) !important;
+        }
+
+        .vertical-calc {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: 'SF Mono', 'Cascadia Code', 'Consolas', 'Noto Sans Mono', 'PingFang SC', 'Microsoft YaHei', monospace;
+            gap: 2px;
+        }
+
+        .calc-grid {
+            display: grid;
+            gap: 2px 4px;
+            align-items: center;
+            justify-items: center;
+        }
+        .calc-grid.cols-5 {
+            grid-template-columns: 34px 48px 48px 48px 48px;
+        }
+        .calc-grid.cols-4 {
+            grid-template-columns: 34px 48px 48px 48px;
+        }
+
+        .grid-cell {
+            width: 46px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 0.02em;
+            transition: all 0.15s ease;
+        }
+        .grid-cell.digit-cell {
+            font-size: 1.55em;
+            font-weight: 700;
+        }
+        .grid-cell.op-cell {
+            font-size: 1.6em;
+            font-weight: 700;
+            color: var(--accent);
+            width: 34px;
+        }
+        .grid-cell.empty-cell {
+            color: transparent;
+            pointer-events: none;
+            width: 34px;
+        }
+
+        .divider-row {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+            padding: 0;
+            margin: 4px 0 2px;
+        }
+        .divider-line {
+            height: 3px;
+            background: #4a4a4a;
+            border-radius: 2px;
+            width: 82%;
+            max-width: 260px;
+        }
+
+        .answer-cell {
+            width: 46px;
+            height: 46px;
+            border: 2.5px dashed var(--cell-border);
+            border-radius: 10px;
+            background: var(--cell-bg);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--text);
+            transition: all 0.2s ease;
+            position: relative;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: inherit;
+        }
+        .answer-cell:hover {
+            border-color: #8a7a60;
+            background: #fffef8;
+            transform: translateY(-2px);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+        }
+        .answer-cell.active {
+            border-color: var(--cell-active-border) !important;
+            border-style: solid !important;
+            border-width: 3px !important;
+            background: var(--cell-active) !important;
+            box-shadow: 0 0 0 6px rgba(74, 124, 89, 0.12);
+            animation: pulse-border 1.8s ease-in-out infinite;
+            z-index: 2;
+        }
+        .answer-cell.filled {
+            border-style: solid;
+            border-color: #b0a590;
+            background: #fefdf9;
+            color: #2c3e50;
+        }
+        .answer-cell.correct-cell {
+            border-color: #27ae60 !important;
+            background: #eafaf1 !important;
+            border-style: solid !important;
+            color: #1a6e3a !important;
+            animation: correct-pop 0.5s ease;
+        }
+        .answer-cell.wrong-cell {
+            border-color: #c0392b !important;
+            background: #fdedec !important;
+            border-style: solid !important;
+            color: #922b21 !important;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes pulse-border {
+            0%,
+            100% {
+                box-shadow: 0 0 0 4px rgba(74, 124, 89, 0.1);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(74, 124, 89, 0.04);
+            }
+        }
+        @keyframes correct-pop {
+            0% {
+                transform: scale(1);
+            }
+            40% {
+                transform: scale(1.2);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20% {
+                transform: translateX(-6px);
+            }
+            40% {
+                transform: translateX(6px);
+            }
+            60% {
+                transform: translateX(-4px);
+            }
+            80% {
+                transform: translateX(4px);
+            }
+        }
+
+        .number-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+            padding: 8px 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .num-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            border: 2px solid #d5cbb8;
+            background: #fffefb;
+            cursor: pointer;
+            font-size: 1.3em;
+            font-weight: 700;
+            color: var(--text);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: inherit;
+            letter-spacing: 0.02em;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .num-btn:hover {
+            background: #f8f4ea;
+            border-color: #b8a88a;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+        }
+        .num-btn:active {
+            transform: scale(0.92);
+            background: #e8e0d2;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: all 0.08s ease;
+        }
+        .num-btn.action-btn {
+            background: #f5efe5;
+            border-color: #d0c5b0;
+            font-size: 1.05em;
+            color: #6b5d4a;
+            font-weight: 600;
+            width: 54px;
+        }
+        .num-btn.clear-btn {
+            background: #fef5f5;
+            border-color: #e8c8c5;
+            color: #a05048;
+            font-size: 0.85em;
+            letter-spacing: 0.04em;
+        }
+        .num-btn.clear-btn:hover {
+            background: #fde8e6;
+            border-color: #d4a09c;
+        }
+
+        .submit-row {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+        .btn {
+            padding: 12px 26px;
+            border-radius: 28px;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: inherit;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .btn-check {
+            background: var(--primary);
+            color: #fff;
+            font-size: 1.05em;
+        }
+        .btn-check:hover {
+            background: var(--primary-light);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(74, 124, 89, 0.3);
+        }
+        .btn-check:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(74, 124, 89, 0.2);
+        }
+        .btn-new {
+            background: #fff;
+            color: var(--text);
+            border: 2px solid #d5cbb8;
+        }
+        .btn-new:hover {
+            background: #f9f6f0;
+            border-color: #b8a88a;
+            transform: translateY(-2px);
+        }
+        .btn-new:active {
+            transform: scale(0.95);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .feedback {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1em;
+            min-height: 28px;
+            line-height: 28px;
+            letter-spacing: 0.04em;
+            transition: all 0.3s ease;
+        }
+        .feedback.correct {
+            color: #27ae60;
+            font-size: 1.1em;
+        }
+        .feedback.wrong {
+            color: #c0392b;
+            font-size: 1.1em;
+        }
+
+        .score-display {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+            font-size: 0.85em;
+            color: var(--text-light);
+            letter-spacing: 0.03em;
+            font-weight: 500;
+        }
+        .score-display span {
+            background: #f8f4ec;
+            padding: 6px 14px;
+            border-radius: 16px;
+            white-space: nowrap;
+        }
+        .score-num {
+            font-weight: 700;
+            color: var(--primary);
+            font-size: 1.1em;
+        }
+
+        /* 响应式 - 平板与小手机 */
+        @media (max-width: 640px) {
+            .game-container {
+                padding: 20px 12px 16px;
+                border-radius: 22px;
+            }
+            .calc-grid.cols-5 {
+                grid-template-columns: 28px 40px 40px 40px 40px;
+                gap: 1px 3px;
+            }
+            .calc-grid.cols-4 {
+                grid-template-columns: 28px 40px 40px 40px;
+                gap: 1px 3px;
+            }
+            .grid-cell {
+                width: 38px;
+                height: 40px;
+                font-size: 1.25em;
+            }
+            .grid-cell.digit-cell {
+                font-size: 1.3em;
+            }
+            .answer-cell {
+                width: 38px;
+                height: 40px;
+                font-size: 1.25em;
+                border-radius: 8px;
+                border-width: 2px;
+            }
+            .num-btn {
+                width: 42px;
+                height: 42px;
+                font-size: 1.2em;
+                border-radius: 12px;
+            }
+            .num-btn.action-btn {
+                width: 48px;
+                font-size: 0.95em;
+            }
+            .mode-btn {
+                padding: 7px 12px;
+                font-size: 0.8em;
+            }
+            .btn {
+                padding: 10px 22px;
+                font-size: 0.9em;
+                border-radius: 24px;
+            }
+            .divider-line {
+                max-width: 220px;
+            }
+            .grid-cell.op-cell {
+                width: 28px;
+            }
+            .grid-cell.empty-cell {
+                width: 28px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .calc-grid.cols-5 {
+                grid-template-columns: 22px 34px 34px 34px 34px;
+                gap: 1px 2px;
+            }
+            .calc-grid.cols-4 {
+                grid-template-columns: 22px 34px 34px 34px;
+                gap: 1px 2px;
+            }
+            .grid-cell {
+                width: 32px;
+                height: 36px;
+                font-size: 1.1em;
+            }
+            .grid-cell.digit-cell {
+                font-size: 1.15em;
+            }
+            .answer-cell {
+                width: 32px;
+                height: 36px;
+                font-size: 1.1em;
+                border-radius: 7px;
+                border-width: 1.8px;
+            }
+            .num-btn {
+                width: 36px;
+                height: 36px;
+                font-size: 1.05em;
+                border-radius: 10px;
+                gap: 5px;
+            }
+            .num-btn.action-btn {
+                width: 40px;
+                font-size: 0.85em;
+            }
+            .mode-btn {
+                padding: 6px 10px;
+                font-size: 0.75em;
+            }
+            .divider-line {
+                max-width: 180px;
+            }
+            .grid-cell.op-cell {
+                width: 22px;
+            }
+            .grid-cell.empty-cell {
+                width: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container" id="gameContainer">
+        <div class="game-header">
+            <div class="icon-row">🧮</div>
+            <h1>竖式计算游戏</h1>
+            <div class="subtitle">万以内加减法 · 独立思考进位退位</div>
+        </div>
+
+        <!-- 模式选择 -->
+        <div class="mode-selector">
+            <div class="mode-group" id="opGroup">
+                <button class="mode-btn active" data-op="addition" id="btnAdd">➕ 加法</button>
+                <button class="mode-btn" data-op="subtraction" id="btnSub">➖ 减法</button>
+            </div>
+            <div class="mode-group" id="digitsGroup">
+                <button class="mode-btn active" data-digits="3" id="btn3">三位数</button>
+                <button class="mode-btn" data-digits="4" id="btn4">四位数</button>
+            </div>
+        </div>
+
+        <!-- 信息标签：仅提示练习类型，不显示次数 -->
+        <div class="info-row" id="infoRow">
+            <span class="info-tag carry-tag" id="carryTag">进位练习</span>
+        </div>
+
+        <!-- 竖式卡片 -->
+        <div class="calculation-card" id="calcCard">
+            <div class="vertical-calc" id="verticalCalc">
+                <!-- 动态生成竖式，无进位/退位标记 -->
+            </div>
+        </div>
+
+        <div class="feedback" id="feedback"></div>
+
+        <!-- 数字面板 -->
+        <div class="number-panel" id="numberPanel"></div>
+
+        <div class="submit-row">
+            <button class="btn btn-check" id="btnCheck">✅ 检查答案</button>
+            <button class="btn btn-new" id="btnNew">🔄 换一题</button>
+        </div>
+
+        <div class="score-display">
+            <span>✅ 正确：<span class="score-num" id="scoreCorrect">0</span></span>
+            <span>📝 总题：<span class="score-num" id="scoreTotal">0</span></span>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const verticalCalc = document.getElementById('verticalCalc');
+            const numberPanel = document.getElementById('numberPanel');
+            const feedbackEl = document.getElementById('feedback');
+            const calcCard = document.getElementById('calcCard');
+            const carryTag = document.getElementById('carryTag');
+            const scoreCorrectEl = document.getElementById('scoreCorrect');
+            const scoreTotalEl = document.getElementById('scoreTotal');
+            const btnCheck = document.getElementById('btnCheck');
+            const btnNew = document.getElementById('btnNew');
+            const btnAdd = document.getElementById('btnAdd');
+            const btnSub = document.getElementById('btnSub');
+            const btn3 = document.getElementById('btn3');
+            const btn4 = document.getElementById('btn4');
+            const opGroup = document.getElementById('opGroup');
+            const digitsGroup = document.getElementById('digitsGroup');
+
+            let currentOperation = 'addition';
+            let currentDigits = 3;
+            let currentProblem = null;
+            let userAnswers = [];
+            let activeAnswerIndex = -1;
+            let isSubmitted = false;
+            let scoreCorrect = 0;
+            let scoreTotal = 0;
+
+            function randomInt(min, max) {
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+
+            function generateAddition3Digit() {
+                let attempts = 0;
+                while (attempts < 500) {
+                    attempts++;
+                    const a = randomInt(100, 999);
+                    const b = randomInt(100, 999);
+                    const sum = a + b;
+                    if (sum > 9999) continue;
+                    const aUnits = a % 10;
+                    const aTens = Math.floor(a / 10) % 10;
+                    const aHuns = Math.floor(a / 100);
+                    const bUnits = b % 10;
+                    const bTens = Math.floor(b / 10) % 10;
+                    const bHuns = Math.floor(b / 100);
+                    const carryUnits = (aUnits + bUnits >= 10) ? 1 : 0;
+                    const carryTens = (aTens + bTens + carryUnits >= 10) ? 1 : 0;
+                    const carryHuns = (aHuns + bHuns + carryTens >= 10) ? 1 : 0;
+                    const totalCarries = carryUnits + carryTens + carryHuns;
+                    if (totalCarries === 0) continue;
+                    const wantMultiple = Math.random() < 0.45;
+                    if (wantMultiple && totalCarries < 2) continue;
+                    if (!wantMultiple && totalCarries > 1 && Math.random() < 0.6) continue;
+                    return {
+                        type: 'addition',
+                        digits: 3,
+                        num1: a,
+                        num2: b,
+                        answer: sum,
+                        totalCarries: totalCarries,
+                        displayColumns: 4,
+                        answerStr: String(sum).padStart(4, ' '),
+                    };
+                }
+                const a = 456,
+                    b = 387,
+                    sum = a + b;
+                return {
+                    type: 'addition',
+                    digits: 3,
+                    num1: a,
+                    num2: b,
+                    answer: sum,
+                    totalCarries: 2,
+                    displayColumns: 4,
+                    answerStr: String(sum).padStart(4, ' '),
+                };
+            }
+
+            function generateAddition4Digit() {
+                let attempts = 0;
+                while (attempts < 800) {
+                    attempts++;
+                    const a = randomInt(1000, 9999);
+                    const maxB = Math.min(9999, 9999 - a);
+                    if (maxB < 1000) continue;
+                    const b = randomInt(1000, maxB);
+                    const sum = a + b;
+                    if (sum > 9999) continue;
+                    const aUnits = a % 10;
+                    const aTens = Math.floor(a / 10) % 10;
+                    const aHuns = Math.floor(a / 100) % 10;
+                    const aThous = Math.floor(a / 1000);
+                    const bUnits = b % 10;
+                    const bTens = Math.floor(b / 10) % 10;
+                    const bHuns = Math.floor(b / 100) % 10;
+                    const bThous = Math.floor(b / 1000);
+                    const carryUnits = (aUnits + bUnits >= 10) ? 1 : 0;
+                    const carryTens = (aTens + bTens + carryUnits >= 10) ? 1 : 0;
+                    const carryHuns = (aHuns + bHuns + carryTens >= 10) ? 1 : 0;
+                    const carryThous = (aThous + bThous + carryHuns >= 10) ? 1 : 0;
+                    const totalCarries = carryUnits + carryTens + carryHuns + carryThous;
+                    if (totalCarries === 0) continue;
+                    const wantMultiple = Math.random() < 0.45;
+                    if (wantMultiple && totalCarries < 2) continue;
+                    if (!wantMultiple && totalCarries > 1 && Math.random() < 0.6) continue;
+                    return {
+                        type: 'addition',
+                        digits: 4,
+                        num1: a,
+                        num2: b,
+                        answer: sum,
+                        totalCarries: totalCarries,
+                        displayColumns: 4,
+                        answerStr: String(sum).padStart(4, ' '),
+                    };
+                }
+                const a = 4567,
+                    b = 3892,
+                    sum = a + b;
+                return {
+                    type: 'addition',
+                    digits: 4,
+                    num1: a,
+                    num2: b,
+                    answer: sum,
+                    totalCarries: 3,
+                    displayColumns: 4,
+                    answerStr: String(sum).padStart(4, ' '),
+                };
+            }
+
+            function generateSubtraction3Digit() {
+                let attempts = 0;
+                while (attempts < 500) {
+                    attempts++;
+                    const a = randomInt(200, 999);
+                    const b = randomInt(100, a - 1);
+                    const diff = a - b;
+                    const aUnits = a % 10;
+                    const aTens = Math.floor(a / 10) % 10;
+                    const aHuns = Math.floor(a / 100);
+                    const bUnits = b % 10;
+                    const bTens = Math.floor(b / 10) % 10;
+                    const bHuns = Math.floor(b / 100);
+                    let needBorrowUnits = aUnits < bUnits ? 1 : 0;
+                    let effectiveATens = aTens - needBorrowUnits;
+                    let needBorrowTens = effectiveATens < bTens ? 1 : 0;
+                    let effectiveAHuns = aHuns - needBorrowTens;
+                    let needBorrowHuns = effectiveAHuns < bHuns ? 1 : 0;
+                    const totalBorrows = needBorrowUnits + needBorrowTens + needBorrowHuns;
+                    if (totalBorrows === 0) continue;
+                    const wantMultiple = Math.random() < 0.45;
+                    if (wantMultiple && totalBorrows < 2) continue;
+                    if (!wantMultiple && totalBorrows > 1 && Math.random() < 0.6) continue;
+                    return {
+                        type: 'subtraction',
+                        digits: 3,
+                        num1: a,
+                        num2: b,
+                        answer: diff,
+                        totalBorrows: totalBorrows,
+                        displayColumns: 3,
+                        answerStr: String(diff).padStart(3, ' '),
+                    };
+                }
+                const a = 425,
+                    b = 187,
+                    diff = a - b;
+                return {
+                    type: 'subtraction',
+                    digits: 3,
+                    num1: a,
+                    num2: b,
+                    answer: diff,
+                    totalBorrows: 2,
+                    displayColumns: 3,
+                    answerStr: String(diff).padStart(3, ' '),
+                };
+            }
+
+            function generateSubtraction4Digit() {
+                let attempts = 0;
+                while (attempts < 800) {
+                    attempts++;
+                    const a = randomInt(1500, 9999);
+                    const b = randomInt(1000, a - 1);
+                    const diff = a - b;
+                    const aUnits = a % 10;
+                    const aTens = Math.floor(a / 10) % 10;
+                    const aHuns = Math.floor(a / 100) % 10;
+                    const aThous = Math.floor(a / 1000);
+                    const bUnits = b % 10;
+                    const bTens = Math.floor(b / 10) % 10;
+                    const bHuns = Math.floor(b / 100) % 10;
+                    const bThous = Math.floor(b / 1000);
+                    let needBorrowUnits = aUnits < bUnits ? 1 : 0;
+                    let effectiveATens = aTens - needBorrowUnits;
+                    let needBorrowTens = effectiveATens < bTens ? 1 : 0;
+                    let effectiveAHuns = aHuns - needBorrowTens;
+                    let needBorrowHuns = effectiveAHuns < bHuns ? 1 : 0;
+                    let effectiveAThous = aThous - needBorrowHuns;
+                    let needBorrowThous = effectiveAThous < bThous ? 1 : 0;
+                    const totalBorrows = needBorrowUnits + needBorrowTens + needBorrowHuns + needBorrowThous;
+                    if (totalBorrows === 0) continue;
+                    const wantMultiple = Math.random() < 0.45;
+                    if (wantMultiple && totalBorrows < 2) continue;
+                    if (!wantMultiple && totalBorrows > 1 && Math.random() < 0.6) continue;
+                    return {
+                        type: 'subtraction',
+                        digits: 4,
+                        num1: a,
+                        num2: b,
+                        answer: diff,
+                        totalBorrows: totalBorrows,
+                        displayColumns: 4,
+                        answerStr: String(diff).padStart(4, ' '),
+                    };
+                }
+                const a = 5421,
+                    b = 2876,
+                    diff = a - b;
+                return {
+                    type: 'subtraction',
+                    digits: 4,
+                    num1: a,
+                    num2: b,
+                    answer: diff,
+                    totalBorrows: 3,
+                    displayColumns: 4,
+                    answerStr: String(diff).padStart(4, ' '),
+                };
+            }
+
+            function generateProblem() {
+                if (currentOperation === 'addition') {
+                    return currentDigits === 3 ? generateAddition3Digit() : generateAddition4Digit();
+                } else {
+                    return currentDigits === 3 ? generateSubtraction3Digit() : generateSubtraction4Digit();
+                }
+            }
+
+            function renderCalculation() {
+                const p = currentProblem;
+                const cols = p.displayColumns;
+                const isAdd = p.type === 'addition';
+                const num1Str = String(p.num1).padStart(cols, ' ');
+                const num2Str = String(p.num2).padStart(cols, ' ');
+                userAnswers = new Array(cols).fill('');
+                activeAnswerIndex = cols - 1;
+                isSubmitted = false;
+
+                feedbackEl.textContent = '';
+                feedbackEl.className = 'feedback';
+                calcCard.classList.remove('correct-flash', 'wrong-flash');
+
+                let html = '';
+                // 网格开始 (运算符列 + 数字列)
+                html += `<div class="calc-grid cols-${cols + 1}">`;
+
+                // 被加数/被减数行 (不显示任何进位/退位标记)
+                html += '<div class="grid-cell empty-cell"></div>';
+                for (let i = 0; i < cols; i++) {
+                    const ch = num1Str[i];
+                    html += `<div class="grid-cell digit-cell">${ch === ' ' ? '' : ch}</div>`;
+                }
+
+                // 运算符与第二个数
+                html += `<div class="grid-cell op-cell">${isAdd ? '+' : '−'}</div>`;
+                for (let i = 0; i < cols; i++) {
+                    const ch = num2Str[i];
+                    html += `<div class="grid-cell digit-cell">${ch === ' ' ? '' : ch}</div>`;
+                }
+
+                html += '</div>';
+
+                // 横线
+                html += '<div class="divider-row"><div class="divider-line"></div></div>';
+
+                // 答案行
+                html += `<div class="calc-grid cols-${cols + 1}">`;
+                html += '<div class="grid-cell empty-cell"></div>';
+                for (let i = 0; i < cols; i++) {
+                    html +=
+                        `<div class="answer-cell" data-index="${i}" id="answerCell${i}">${userAnswers[i] || ''}</div>`;
+                }
+                html += '</div>';
+
+                verticalCalc.innerHTML = html;
+
+                const answerCells = verticalCalc.querySelectorAll('.answer-cell');
+                answerCells.forEach(cell => {
+                    cell.addEventListener('click', function() {
+                        if (isSubmitted) return;
+                        const idx = parseInt(this.getAttribute('data-index'));
+                        setActiveAnswerIndex(idx);
+                    });
+                });
+
+                setActiveAnswerIndex(cols - 1);
+                updateInfoTag();
+            }
+
+            function updateInfoTag() {
+                const p = currentProblem;
+                if (p.type === 'addition') {
+                    carryTag.textContent = '进位练习';
+                    carryTag.className = 'info-tag carry-tag';
+                } else {
+                    carryTag.textContent = '退位练习';
+                    carryTag.className = 'info-tag borrow-tag';
+                }
+                carryTag.style.display = 'inline-flex';
+            }
+
+            function setActiveAnswerIndex(idx) {
+                if (isSubmitted) return;
+                const allCells = verticalCalc.querySelectorAll('.answer-cell');
+                allCells.forEach(c => c.classList.remove('active'));
+                activeAnswerIndex = idx;
+                const targetCell = verticalCalc.querySelector(`.answer-cell[data-index="${idx}"]`);
+                if (targetCell) {
+                    targetCell.classList.add('active');
+                    targetCell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+
+            function fillDigit(digit) {
+                if (isSubmitted) return;
+                if (activeAnswerIndex < 0 || activeAnswerIndex >= currentProblem.displayColumns) return;
+                userAnswers[activeAnswerIndex] = String(digit);
+                updateAnswerCellDisplay(activeAnswerIndex);
+                let nextIdx = activeAnswerIndex - 1;
+                if (nextIdx >= 0) {
+                    setActiveAnswerIndex(nextIdx);
+                } else {
+                    setActiveAnswerIndex(activeAnswerIndex);
+                }
+            }
+
+            function clearCurrentDigit() {
+                if (isSubmitted) return;
+                if (activeAnswerIndex < 0 || activeAnswerIndex >= currentProblem.displayColumns) return;
+                userAnswers[activeAnswerIndex] = '';
+                updateAnswerCellDisplay(activeAnswerIndex);
+                let nextIdx = activeAnswerIndex + 1;
+                if (nextIdx < currentProblem.displayColumns) {
+                    setActiveAnswerIndex(nextIdx);
+                } else {
+                    setActiveAnswerIndex(activeAnswerIndex);
+                }
+            }
+
+            function clearAllAnswers() {
+                if (isSubmitted) return;
+                userAnswers = new Array(currentProblem.displayColumns).fill('');
+                for (let i = 0; i < currentProblem.displayColumns; i++) {
+                    updateAnswerCellDisplay(i);
+                }
+                setActiveAnswerIndex(currentProblem.displayColumns - 1);
+            }
+
+            function updateAnswerCellDisplay(idx) {
+                const cell = verticalCalc.querySelector(`.answer-cell[data-index="${idx}"]`);
+                if (cell) {
+                    cell.textContent = userAnswers[idx] || '';
+                    cell.classList.toggle('filled', userAnswers[idx] !== '');
+                    cell.classList.remove('correct-cell', 'wrong-cell');
+                }
+            }
+
+            function renderNumberPanel() {
+                let html = '';
+                for (let d = 1; d <= 9; d++) {
+                    html += `<button class="num-btn digit-btn" data-digit="${d}">${d}</button>`;
+                }
+                html += `<button class="num-btn digit-btn" data-digit="0">0</button>`;
+                html += `<button class="num-btn action-btn" id="btnBackspace" title="退格">⌫</button>`;
+                html += `<button class="num-btn action-btn clear-btn" id="btnClearAll" title="全部清除">✕</button>`;
+                numberPanel.innerHTML = html;
+
+                numberPanel.querySelectorAll('.digit-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        fillDigit(parseInt(this.getAttribute('data-digit')));
+                    });
+                });
+                document.getElementById('btnBackspace')?.addEventListener('click', clearCurrentDigit);
+                document.getElementById('btnClearAll')?.addEventListener('click', clearAllAnswers);
+            }
+
+            function handleKeyDown(e) {
+                if (isSubmitted) {
+                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'n' || e.key === 'N') {
+                        newProblem();
+                        return;
+                    }
+                    return;
+                }
+                const key = e.key;
+                if (key >= '0' && key <= '9') {
+                    e.preventDefault();
+                    fillDigit(parseInt(key));
+                } else if (key === 'Backspace' || key === 'Delete') {
+                    e.preventDefault();
+                    clearCurrentDigit();
+                } else if (key === 'ArrowLeft') {
+                    e.preventDefault();
+                    if (activeAnswerIndex > 0) setActiveAnswerIndex(activeAnswerIndex - 1);
+                } else if (key === 'ArrowRight') {
+                    e.preventDefault();
+                    if (activeAnswerIndex < currentProblem.displayColumns - 1) setActiveAnswerIndex(activeAnswerIndex +
+                        1);
+                } else if (key === 'Enter') {
+                    e.preventDefault();
+                    checkAnswer();
+                } else if (key === 'Escape') {
+                    e.preventDefault();
+                    clearAllAnswers();
+                } else if (key === 'c' || key === 'C') {
+                    e.preventDefault();
+                    clearAllAnswers();
+                }
+            }
+
+            function checkAnswer() {
+                if (isSubmitted) return;
+                const p = currentProblem;
+                const ansStr = String(p.answer).padStart(p.displayColumns, ' ');
+                let userAnswerStr = '';
+                for (let i = 0; i < p.displayColumns; i++) {
+                    userAnswerStr += userAnswers[i] || (ansStr[i] === ' ' ? ' ' : '_');
+                }
+                if (userAnswerStr.includes('_')) {
+                    feedbackEl.textContent = '⚠️ 请填写完所有答案空位';
+                    feedbackEl.className = 'feedback';
+                    for (let i = p.displayColumns - 1; i >= 0; i--) {
+                        if (userAnswers[i] === '' && ansStr[i] !== ' ') {
+                            setActiveAnswerIndex(i);
+                            break;
+                        }
+                    }
+                    return;
+                }
+
+                const userAnswerTrimmed = userAnswerStr.trim();
+                const correctAnswerTrimmed = ansStr.trim();
+                const isCorrect = userAnswerTrimmed === correctAnswerTrimmed;
+                isSubmitted = true;
+
+                const allCells = verticalCalc.querySelectorAll('.answer-cell');
+                allCells.forEach(c => c.classList.remove('correct-cell', 'wrong-cell'));
+
+                if (isCorrect) {
+                    scoreCorrect++;
+                    feedbackEl.textContent = '🎉 太棒了！回答正确！';
+                    feedbackEl.className = 'feedback correct';
+                    calcCard.classList.add('correct-flash');
+                    for (let i = 0; i < p.displayColumns; i++) {
+                        const cell = verticalCalc.querySelector(`.answer-cell[data-index="${i}"]`);
+                        if (cell && userAnswers[i] !== '') cell.classList.add('correct-cell');
+                    }
+                    setTimeout(() => {
+                        if (isSubmitted && feedbackEl.className.includes('correct')) newProblem();
+                    }, 1800);
+                } else {
+                    feedbackEl.textContent = '❌ 答案不正确，已显示正确答案';
+                    feedbackEl.className = 'feedback wrong';
+                    calcCard.classList.add('wrong-flash');
+                    for (let i = 0; i < p.displayColumns; i++) {
+                        const cell = verticalCalc.querySelector(`.answer-cell[data-index="${i}"]`);
+                        if (!cell) continue;
+                        const userVal = userAnswers[i] || '';
+                        const correctVal = ansStr[i] === ' ' ? '' : ansStr[i];
+                        if (userVal !== correctVal) {
+                            cell.classList.add('wrong-cell');
+                            cell.textContent = correctVal;
+                            cell.style.color = '#27ae60';
+                        } else if (userVal !== '') {
+                            cell.classList.add('correct-cell');
+                        }
+                    }
+                }
+                scoreTotal++;
+                updateScore();
+            }
+
+            function updateScore() {
+                scoreCorrectEl.textContent = scoreCorrect;
+                scoreTotalEl.textContent = scoreTotal;
+            }
+
+            function newProblem() {
+                currentProblem = generateProblem();
+                isSubmitted = false;
+                feedbackEl.textContent = '';
+                feedbackEl.className = 'feedback';
+                calcCard.classList.remove('correct-flash', 'wrong-flash');
+                renderCalculation();
+                renderNumberPanel();
+                setActiveAnswerIndex(currentProblem.displayColumns - 1);
+            }
+
+            function switchOperation(op) {
+                if (currentOperation === op && !isSubmitted) return;
+                currentOperation = op;
+                updateModeButtons();
+                newProblem();
+            }
+
+            function switchDigits(digits) {
+                if (currentDigits === digits && !isSubmitted) return;
+                currentDigits = digits;
+                updateModeButtons();
+                newProblem();
+            }
+
+            function updateModeButtons() {
+                opGroup.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.getAttribute('data-op') === currentOperation);
+                });
+                digitsGroup.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.classList.toggle('active', parseInt(btn.getAttribute('data-digits')) ===
+                        currentDigits);
+                });
+            }
+
+            btnAdd.addEventListener('click', () => switchOperation('addition'));
+            btnSub.addEventListener('click', () => switchOperation('subtraction'));
+            btn3.addEventListener('click', () => switchDigits(3));
+            btn4.addEventListener('click', () => switchDigits(4));
+            btnCheck.addEventListener('click', checkAnswer);
+            btnNew.addEventListener('click', newProblem);
+            document.addEventListener('keydown', handleKeyDown);
+
+            function init() {
+                currentOperation = 'addition';
+                currentDigits = 3;
+                updateModeButtons();
+                scoreCorrect = 0;
+                scoreTotal = 0;
+                updateScore();
+                currentProblem = generateProblem();
+                renderCalculation();
+                renderNumberPanel();
+                setActiveAnswerIndex(currentProblem.displayColumns - 1);
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
